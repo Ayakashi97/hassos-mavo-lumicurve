@@ -5,6 +5,8 @@ How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-09
+
 ### Changed
 - Reading cadence: the first advertisement of a wake-up starts a read loop that reads the scale every `min_sync_interval_min` minutes (new default 2, was one read per 10 minutes) until two reads in a row fail (the scale switched off). A failed read is retried after 30 s. Brews now reach Home Assistant about 2 minutes after they end instead of at the next wake-up.
 - Times are computed in UTC and stored as local time, so daylight saving changes no longer shift brews by an hour.
@@ -177,7 +179,8 @@ How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 ### Added
 - First card: logbook, flow rate, notes and stars. Scale tools: log sync, parser with real timestamps, discovery.
 
-[Unreleased]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.1.3...HEAD
+[Unreleased]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.1.3...v1.2.0
 [1.1.3]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.1.0...v1.1.1
