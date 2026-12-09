@@ -96,9 +96,9 @@ Planned, in order (each step ends with something you can check):
 - Done when: a fresh brew appears in the card by itself within a minute of waking the scale.
 
 **2. Right times for every brew (most important)**
-- Today a brew gets its real time only if a sync happens in the same power-on run of the scale; the time is then frozen. A run that never gets synced stays "earlier".
+- Since 1.2.0 a clock model carries the scale date and the offset to real time from read to read (`clock` in the store), so brews read days later and brews before a cold boot keep exact times. Reads run every 2 minutes while the scale is awake.
 - Write the scale's clock on every sync (`04 06` + Unix time LE + UTC offset + `01` to `fff1`; untested). Check on the scale that the clock changed and that new log lines carry the real date. If it works, all later brews are exact and the reconstruction is only a fallback.
-- Until then: sync at every wake (done), and show how many brews have no real time in diagnostics.
+- Not needed since 1.2.0 (only a cold boot between a brew and the next read loses the exact time, which 2-minute reads make unlikely).
 - Done when: a brew made after a cold boot has the correct real time without any reconstruction.
 
 **3. Diagnostics and repairs**

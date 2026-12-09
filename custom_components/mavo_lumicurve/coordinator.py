@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 
 from bleak import BleakClient
 from bleak.exc import BleakError
@@ -21,6 +21,8 @@ from .const import DOMAIN, EVENT_SYNCED, RAW_KEEP_CHARS, STORE_VERSION
 from .protocol import BATTERY_CHAR, LogDownloadError, download_log
 
 _LOGGER = logging.getLogger(__name__)
+TSV = 2  # stored time version: 2 = clock model (parser.parse_sync); a higher value re-reads the kept raw logs once
+RETRY_S = 30
 
 
 class MavoCoordinator:
@@ -38,7 +40,8 @@ class MavoCoordinator:
         self.syncing = False
         self._lock = asyncio.Lock()
         self._listeners: list[CALLBACK_TYPE] = []
-        self._last_attempt = float("-inf")
+        self._poll_task: asyncio.Task | None = None
+        self.clock: dict = {}  # parser context between reads: scale date, offset to real time (UTC), unfinished tail
 
     @property
     def settings(self) -> dict:
@@ -46,10 +49,10 @@ class MavoCoordinator:
 
     async def async_start(self) -> None:
         data = await self.store.async_load() or {}
-        self.brews, self.notes = data.get("brews", []), data.get("notes", {})
+        self.brews, self.notes, self.clock = data.get("brews", []), data.get("notes", {}), data.get("clock", {})
         if data.get("last_sync"):
             self.last_sync = dt_util.parse_datetime(data["last_sync"])
-        if data.get("tsv") != 1:
+        if data.get("tsv") != TSV:
             await self._migrate_times()
         self.entry.async_on_unload(
             bluetooth.async_register_callback(
@@ -63,13 +66,33 @@ class MavoCoordinator:
     def _local(self, iso: str) -> str:
         return dt_util.as_local(dt_util.parse_datetime(iso)).strftime("%Y-%m-%d %H:%M:%S")
 
+    @staticmethod
+    def _utc(iso: str) -> datetime:
+        """synced_at of a kept raw log as naive UTC (older logs stored local time without an offset)."""
+        d = datetime.fromisoformat(iso)
+        return dt_util.as_utc(d if d.tzinfo else d.replace(tzinfo=dt_util.get_default_time_zone())).replace(tzinfo=None)
+
+    def _to_local(self, brews: list[dict]) -> list[dict]:
+        """The parser works in UTC (no daylight saving jumps); stored times are local for display."""
+        for b in brews:
+            if b.get("real_ts"):
+                b["real_ts"] = dt_util.as_local(datetime.strptime(b["real_ts"], parser.FMT).replace(tzinfo=UTC)).strftime(parser.FMT)
+        return brews
+
     async def _migrate_times(self) -> None:
-        """Once: re-read the kept raw logs with the current parser (real times for every run), then stamp what is still unknown with the time it was added."""
+        """Once per parser version: re-read every kept raw log in order with the clock model and correct the stored times
+        (also doses and brews that a read had split), then stamp what is still unknown with the time it was added."""
+        ctx: dict = {}
+        fixed = 0
         for log in (await self.raw_store.async_load() or {}).get("logs", []):
-            parsed = await self.hass.async_add_executor_job(parser.parse, log["text"], datetime.fromisoformat(log["synced_at"]), self.settings)
-            self.brews, _ = brewlib.merge(self.brews, parsed, dt_util.utcnow().isoformat())
+            parsed, ctx = await self.hass.async_add_executor_job(parser.parse_sync, ctx.get("tail", "") + log["text"], self._utc(log["synced_at"]), self.settings, ctx)
+            self.brews, added = brewlib.merge(self.brews, self._to_local(parsed), dt_util.utcnow().isoformat(), override=True)
+            brewlib.place(self.brews, added)
+            fixed += len(added)
+        if ctx:
+            self.clock = ctx
         n = brewlib.backfill(self.brews, self._local)
-        _LOGGER.info("Brew times migrated (%d stamped from the time they were added)", n)
+        _LOGGER.info("Brew times re-read from the kept logs (%d brews added, %d stamped from the time they were added)", fixed, n)
         await self._save()
 
     @callback
@@ -84,23 +107,36 @@ class MavoCoordinator:
 
     @callback
     def _on_advertisement(self, _info, _change) -> None:
-        interval = self.settings["min_sync_interval_min"] * 60
-        if not self.syncing and self.hass.loop.time() - self._last_attempt >= interval:
-            self.entry.async_create_background_task(self.hass, self.async_sync(), f"{DOMAIN} sync")
+        """The scale only advertises while it is awake: the first advertisement starts the read loop."""
+        if self._poll_task is None or self._poll_task.done():
+            self._poll_task = self.entry.async_create_background_task(self.hass, self._poll(), f"{DOMAIN} poll")
 
-    async def async_sync(self) -> None:
-        """Connect, download the log, merge new brews. Safe to call at any time; only one sync runs."""
+    async def _poll(self) -> None:
+        """Read now, then every `min_sync_interval_min` minutes while the scale is awake; two failed reads in a row = it is off.
+        A failed read is retried after 30 s. The next advertisement (next wake-up) starts the loop again."""
+        fails = 0
+        while fails < 2:
+            ok = await self.async_sync()
+            fails = 0 if ok else fails + 1
+            await asyncio.sleep(self.settings["min_sync_interval_min"] * 60 if ok else RETRY_S)
+        _LOGGER.debug("%s is off (two failed reads), waiting for the next wake-up", self.address)
+
+    async def async_sync(self) -> bool:
+        """Connect, download the log, merge new brews. Safe to call at any time; only one sync runs. Returns False when the read failed."""
         if self._lock.locked():
-            return
+            return True
         async with self._lock:
-            self.syncing, self._last_attempt = True, self.hass.loop.time()
+            self.syncing = True
             self._notify()
             try:
                 await self._sync()
+                return True
             except (LogDownloadError, BleakError, TimeoutError) as err:
-                _LOGGER.warning("Sync with %s failed: %s", self.address, err)
-            except Exception:  # keep the background task from dying silently
+                _LOGGER.debug("Read of %s failed: %s", self.address, err)  # normal when the scale just switched off
+                return False
+            except Exception:  # keep the loop from dying silently
                 _LOGGER.exception("Unexpected error while syncing %s", self.address)
+                return False
             finally:
                 self.syncing = False
                 self._notify()
@@ -111,7 +147,7 @@ class MavoCoordinator:
             raise BleakError("scale is not in range of any Bluetooth adapter or proxy")
         client: BleakClient = await establish_connection(BleakClientWithServiceCache, device, self.entry.title, max_attempts=3)
         try:
-            synced_at = dt_util.now().replace(tzinfo=None)  # the log's last line is this very connection
+            synced_at = dt_util.utcnow().replace(tzinfo=None)  # the log's last line is this very connection
             try:
                 self.battery = (await client.read_gatt_char(BATTERY_CHAR))[0]
             except (BleakError, IndexError):
@@ -120,8 +156,10 @@ class MavoCoordinator:
         finally:
             await client.disconnect()
         await self._keep_raw(text, synced_at)  # reading erases the log on the scale: keep the text before anything can go wrong
-        parsed = await self.hass.async_add_executor_job(parser.parse, text, synced_at, self.settings)
-        self.brews, added = brewlib.merge(self.brews, parsed, dt_util.utcnow().isoformat(), synced_at.strftime("%Y-%m-%d %H:%M:%S"))
+        parsed, clock = await self.hass.async_add_executor_job(parser.parse_sync, self.clock.get("tail", "") + text, synced_at, self.settings, self.clock)
+        self.clock = clock
+        seen = self._local(synced_at.replace(tzinfo=UTC).isoformat())
+        self.brews, added = brewlib.merge(self.brews, self._to_local(parsed), dt_util.utcnow().isoformat(), seen)
         brewlib.prune_curves(self.brews, self.settings)
         self.last_sync = dt_util.utcnow()
         await self._save()
@@ -133,7 +171,7 @@ class MavoCoordinator:
     async def _keep_raw(self, text: str, synced_at: datetime) -> None:
         """Keep the latest raw logs (at most RAW_KEEP_CHARS), so a parser fix can re-read them."""
         logs = (await self.raw_store.async_load() or {}).get("logs", [])
-        logs.append({"synced_at": synced_at.isoformat(), "text": text})
+        logs.append({"synced_at": synced_at.replace(tzinfo=UTC).isoformat(), "text": text})
         while len(logs) > 1 and sum(len(x["text"]) for x in logs) > RAW_KEEP_CHARS:
             logs.pop(0)
         await self.raw_store.async_save({"logs": logs})
@@ -148,7 +186,7 @@ class MavoCoordinator:
         return len(added)
 
     async def _save(self) -> None:
-        await self.store.async_save({"tsv": 1, "brews": self.brews, "notes": self.notes, "last_sync": self.last_sync.isoformat() if self.last_sync else None})
+        await self.store.async_save({"tsv": TSV, "clock": self.clock, "brews": self.brews, "notes": self.notes, "last_sync": self.last_sync.isoformat() if self.last_sync else None})
 
     async def async_set_note(self, brew_id: str, stars: int, bean: str, note: str) -> None:
         if stars or bean or note:

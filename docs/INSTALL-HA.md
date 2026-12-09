@@ -6,7 +6,7 @@ German UI names in brackets. Written for Home Assistant OS 2026.11; you need an 
 
 The **Mavo Lumicurve integration** runs inside Home Assistant. When the scale wakes up and Home Assistant sees it over Bluetooth, the integration connects, downloads the scale's brew log (about 25 seconds), adds the new brews to its own storage and updates its sensors. The **card** reads the brews from the integration. Your computer is not involved.
 
-The scale only advertises while it is awake (after you put something on it or press the button), so a sync happens when you use it, and at most every 10 minutes (configurable). The scale's log holds about 3 to 4 weeks, so use it at least that often; older brews stay stored in Home Assistant.
+The scale only advertises while it is awake (after you put something on it or press the button), so reading starts when you use it: right away, then every 2 minutes (configurable) until the scale switches off (two failed reads). A brew shows up about 2 minutes after it ends. The scale's log holds about 3 to 4 weeks, so use it at least that often; older brews stay stored in Home Assistant.
 
 ## 1. Bluetooth in Home Assistant
 

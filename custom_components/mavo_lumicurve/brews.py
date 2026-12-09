@@ -14,7 +14,7 @@ DEFAULT_SETTINGS = {
     "dose_g": [10, 20],  # range of a settled weight before a brew that counts as the dose
     "flow_value": "auto",  # what the flow tile shows: auto, avg or peak
     "keep_curves": 200,  # espresso curves are kept for the newest N brews (pour-over curves always)
-    "min_sync_interval_min": 10,  # minutes between two syncs
+    "min_sync_interval_min": 2,  # while the scale is awake it is read every N minutes (until two reads fail = it is off)
     "targets": {},  # {"espresso": {"time": [min, max], ...}, "pourover": {...}}
 }
 RAW_KEYS = ("ts", "real_ts", "ts_src", "yield_g", "time_s", "dose_g")
@@ -32,17 +32,18 @@ def _dt(s: str) -> datetime:
 
 def _same(a: dict, b: dict) -> bool:
     """Same brew when yield and time agree and either the scale clock reading is identical or the real times are within 2 minutes."""
-    if a["ts"] == b["ts"]:
+    if a["ts"][-8:] == b["ts"][-8:]:  # same scale clock reading; "? 21:01:10" (no date line) and "2022-02-05 21:01:10" are the same
         return True
     ra, rb = a.get("real_ts"), b.get("real_ts")
     return bool(ra and rb and abs((_dt(ra) - _dt(rb)).total_seconds()) <= 120)
 
 
-def merge(stored: list[dict], parsed: list[dict], now_iso: str, seen: str | None = None) -> tuple[list[dict], list[dict]]:
+def merge(stored: list[dict], parsed: list[dict], now_iso: str, seen: str | None = None, override: bool = False) -> tuple[list[dict], list[dict]]:
     """Add the brews of a fresh log that are not stored yet. Returns (all brews oldest first, the added ones).
 
     Every brew gets a time: the parsed `real_ts`, else `seen` (local time string of this sync, an upper bound, `ts_src` "seen").
-    A stored time is only replaced by a more trustworthy one (exact > latest > seen); an exact time never changes.
+    A stored time is only replaced by a more trustworthy one (exact > latest > seen); an exact time never changes,
+    except with `override` (re-reading kept raw logs with a better parser): then an equally trustworthy time replaces it too.
     """
     index: dict[tuple, list[dict]] = {}
     for s in stored:
@@ -53,8 +54,12 @@ def merge(stored: list[dict], parsed: list[dict], now_iso: str, seen: str | None
         key = (p["yield_g"], p["time_s"])
         match = next((s for s in index.get(key, []) if _same(s, p)), None)
         if match:
-            if p.get("real_ts") and _rank(p) > _rank(match):
+            if p.get("real_ts") and (_rank(p) > _rank(match) or override and _rank(p) == _rank(match)):
                 match["real_ts"], match["ts_src"] = p["real_ts"], p.get("ts_src") or "exact"
+            if match.get("dose_g") is None and p.get("dose_g"):
+                match["dose_g"] = p["dose_g"]
+            if not match["ts"][0].isdigit() and p["ts"][0].isdigit():
+                match["ts"] = p["ts"]
             if not match.get("curve") and len(p.get("curve") or []) >= 5:
                 match["curve"] = p["curve"]
             continue
@@ -70,6 +75,16 @@ def merge(stored: list[dict], parsed: list[dict], now_iso: str, seen: str | None
         added.append(item)
         index.setdefault(key, []).append(item)
     return merged, added
+
+
+def place(brews: list[dict], items: list[dict]) -> None:
+    """Move freshly added brews (appended at the end) to their place by real time, in place. Used after re-reading old logs."""
+    for it in items:
+        brews.remove(it)
+        i = len(brews)
+        while i and (brews[i - 1].get("real_ts") or "") > (it.get("real_ts") or ""):
+            i -= 1
+        brews.insert(i, it)
 
 
 def backfill(stored: list[dict], to_local) -> int:

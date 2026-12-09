@@ -37,7 +37,7 @@
           "dose_min_g": "Dose from",
           "dose_max_g": "Dose to",
           "flow_value": "Flow tile shows",
-          "min_sync_interval_min": "Minutes between syncs",
+          "min_sync_interval_min": "Minutes between reads while the scale is awake",
           "keep_curves": "Keep espresso curves of newest N brews",
           "espresso_time_min": "Espresso time min",
           "espresso_time_max": "Espresso time max",

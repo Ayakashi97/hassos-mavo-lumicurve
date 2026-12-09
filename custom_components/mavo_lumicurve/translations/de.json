@@ -37,7 +37,7 @@
           "dose_min_g": "Dosis von",
           "dose_max_g": "Dosis bis",
           "flow_value": "Flow-Kachel zeigt",
-          "min_sync_interval_min": "Minuten zwischen Syncs",
+          "min_sync_interval_min": "Minuten zwischen Abrufen, solange die Waage wach ist",
           "keep_curves": "Espresso-Kurven der letzten N Bezüge behalten",
           "espresso_time_min": "Espresso Zeit min",
           "espresso_time_max": "Espresso Zeit max",

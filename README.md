@@ -45,8 +45,9 @@ Other sources (`entity`, `brews_url`, inline `brews`) still work. All options, c
 - It does **not** stream live weight. It keeps an on-board debug log (~500 KB) you can pull: write `01 01 01` to `fff2`, it announces the size
   (`01 09 01` + 8 bytes), acknowledge with `01 09 02` + the same 8 bytes, the log arrives as notifications on `fff2`.
   Protocol notes: [Beanconqueror#1198](https://github.com/graphefruit/Beanconqueror/issues/1198). Reading ERASES the log on the scale (each read returns only what is new), so the integration keeps every brew and the raw logs in Home Assistant.
-- The scale has no real clock: after every cold boot it restarts at 2022-02-02 02:30. The log ends with the sync's own BLE connection, so the parser computes
-  exact real times for the latest run (`real_ts`, `ts_src: exact`); runs before a cold boot get an upper bound (`latest`, shown as "≤ time"). Every brew always has a time.
+- The scale's clock keeps running while it is off but restarts at 2022-02-02 02:30 after a cold boot (empty battery); lines carry only the time of day,
+  the date is written once per wake-up. At every read the integration stores the scale date and the offset to real time and carries both to the next read,
+  so every brew gets an exact real time (`real_ts`, `ts_src: exact`); only brews whose clock offset was never measured get an upper bound (`latest`, shown as "≤ time").
 - A brew ends at `[MP] weight num N time T`; its yield is the last settled `[SW] lock=A-B-C` before it (B = 0.1 g).
 
 ## Developer tools (Mac, Python)

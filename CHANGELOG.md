@@ -5,6 +5,15 @@ How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Changed
+- Reading cadence: the first advertisement of a wake-up starts a read loop that reads the scale every `min_sync_interval_min` minutes (new default 2, was one read per 10 minutes) until two reads in a row fail (the scale switched off). A failed read is retried after 30 s. Brews now reach Home Assistant about 2 minutes after they end instead of at the next wake-up.
+- Times are computed in UTC and stored as local time, so daylight saving changes no longer shift brews by an hour.
+
+### Fixed
+- Brews read days later got the wrong date: the scale writes its date only once per wake-up, and that line had already been read. The integration now keeps a clock model between reads (scale date at the end of the last read, offset to real time, `clock` in the store), so the date carries over and brews before a cold boot keep an exact time.
+- A brew split by a read lost its dose and curve, or was dropped: the unfinished part of each read is kept and parsed with the next one.
+- One-time migration at startup: all kept raw logs are re-read in order with the clock model; wrong times, missing doses and dropped brews are corrected.
+
 ## [1.1.3] - 2026-11-22
 
 ### Added
