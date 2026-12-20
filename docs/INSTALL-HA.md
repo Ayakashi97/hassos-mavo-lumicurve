@@ -60,20 +60,23 @@ Settings → Devices & services → Mavo Lumicurve → **Configure**: when a bre
 
 ## What you should see
 
-- The newest brew with its real date and time, in four tiles and a weight graph. Brews from before the scale's last cold boot show "≤ time" (no later than), because the scale has no clock of its own.
+- The newest brew with its real date and time, in four tiles and a weight graph. Brews whose exact time could not be measured (made before a full restart of the scale) show "≤ time" (no later than).
 - Arrows and a dropdown to move between brews, stars and notes (stored in Home Assistant, shared by all users), and a history chart.
 - New brews appear on the card by themselves after a sync.
 
 ## Troubleshooting
+
+Step by step, with every error message, debug log and diagnostics: **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)**. Quick table:
 
 | Problem | Likely cause and fix |
 |---|---|
 | The scale is not discovered | It is asleep or out of range. Wake it; check the Bluetooth integration works (Host log, `hci0`). With an ESPHome proxy, place it near the scale. |
 | Never syncs, 0 brews | Press **Sync now** with the scale awake: the message says why. "only heard by Bluetooth proxies that cannot connect" = Shelly or passive proxy, add a USB adapter or an ESPHome proxy with active connections. Download diagnostics: `heard_by` lists every adapter that hears the scale. |
 | "Sync failed" in the log | Scale out of range, or something else (a phone app, the Mac tools) is connected: the scale accepts one connection. Press **Sync now** with the scale awake. |
+| Settings show "400: Bad Request" | Fixed in 1.2.1: update and restart. |
 | The card says "no brews" | No sync yet. Press **Sync now** with the scale awake and watch the log. |
 | The card is not in the "Add card" list | Restart Home Assistant after installing, then hard refresh. |
-| Times show "≤" | Brews from before the scale's last cold boot only have an upper bound; new brews get exact times. |
+| Times show "≤" | Brews from before the scale's last full restart (empty battery) whose exact time could not be measured. |
 | Stars are gone | They are stored per scale in Home Assistant; check you use the same Mavo Lumicurve entry. |
 
 ## Updating and removing

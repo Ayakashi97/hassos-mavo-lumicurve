@@ -6,6 +6,7 @@ How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 ## [Unreleased]
 
 ### Added
+- Troubleshooting guide [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): error messages, debug log, diagnostics, address, Bluetooth hardware.
 - Diagnostics download: which Bluetooth adapters hear the scale, whether they can connect, signal, advertisement data, last error and clock state.
 - Reconfigure (⋮ → Reconfigure): change the scale's address, e.g. after a reset. Brews, device and entities stay.
 - Adding a scale by address checks that an adapter that can connect hears it, and says why not (only passive proxies such as Shelly, or not heard at all). Submitting the same address again adds it anyway.

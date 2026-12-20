@@ -16,7 +16,7 @@ Home Assistant itself reads the scale over **its own Bluetooth** (USB adapter or
 3. Wake the scale: Home Assistant discovers it (Settings → Devices & services → Discovered → Add).
 4. Add the card **Brew logbook (Mavo Lumicurve)** to a dashboard. It needs no configuration; the integration serves the card file itself.
 
-Details, what you should see and troubleshooting: **[docs/INSTALL-HA.md](docs/INSTALL-HA.md)**. Card options, colours, theme variables: **[docs/CONFIG.md](docs/CONFIG.md)**.
+Details and what you should see: **[docs/INSTALL-HA.md](docs/INSTALL-HA.md)**. Not syncing? **[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)**. Card options, colours, theme variables: **[docs/CONFIG.md](docs/CONFIG.md)**.
 
 > The integration is new (0.9.0, written without a Bluetooth adapter in the test system): the sync is covered by tests with a simulated scale, but not yet by a live run in Home Assistant.
 
@@ -72,7 +72,7 @@ macOS needs Bluetooth permission for the terminal; only one program can be conne
 | `card/test.html` | local test page with presets |
 | `tools/`, `run.sh`, `settings.json.example` | developer tools for the Mac |
 | `tests/` | unit tests (stdlib `unittest`) |
-| `docs/` | `INSTALL-HA.md`, `CONFIG.md` (all settings), `ROADMAP.md`, `RELEASING.md` |
+| `docs/` | `INSTALL-HA.md`, `TROUBLESHOOTING.md`, `CONFIG.md` (all settings), `ROADMAP.md`, `RELEASING.md` |
 | `data/` | your logs and brews (not in git) |
 
 No licence is set yet.
