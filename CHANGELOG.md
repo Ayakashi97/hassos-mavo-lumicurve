@@ -5,6 +5,8 @@ How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-20
+
 ### Fixed
 - A read of a scale that no adapter currently hears fails at once with the reason, instead of trying to connect for about 36 s (Home Assistant remembers a scale for minutes after it switched off). The button no longer hangs and automatic reads no longer block a manual one.
 
@@ -201,7 +203,8 @@ How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 ### Added
 - First card: logbook, flow rate, notes and stars. Scale tools: log sync, parser with real timestamps, discovery.
 
-[Unreleased]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.2.3...HEAD
+[1.2.3]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.1.3...v1.2.0
