@@ -16,5 +16,5 @@ class SyncButton(MavoEntity, ButtonEntity):
         super().__init__(c, "sync")
 
     async def async_press(self) -> None:
-        if not await self.coordinator.async_sync():  # show the reason in the app instead of failing silently
+        if not await self.coordinator.async_sync(manual=True):  # show the reason in the app instead of failing silently
             raise HomeAssistantError(f"Sync failed: {self.coordinator.last_error}")

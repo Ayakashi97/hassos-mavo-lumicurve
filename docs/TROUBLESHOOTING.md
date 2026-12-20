@@ -20,7 +20,24 @@ Wake the scale, then open the device page and press **Sync now** (German: "Jetzt
 | *log download* error | The connection worked, but the log stopped half way. | Press again. If it keeps happening, send the debug log (step 3). |
 | No message, but still 0 brews | The sync worked, but no brew has been made since the last read (each read empties the scale's log). | Make a brew, wait about 2 minutes with the scale on. |
 
-## 3. Debug log
+## 3. Log of a manual sync
+
+Every press of **Sync now** writes one warning to the log with every step (Settings → System → Logs, search "Manual sync"):
+
+```text
+Manual sync of CF:EA:07:16:71:7F done:
+  08:02:31 heard by hci0 (58:D8:12:2E:2A:C9) (rssi -71, can connect)
+  08:02:31 connecting
+  08:02:33 connected, MTU 247
+  08:02:33 battery 64 %
+  08:02:33 downloading the log
+  08:02:58 log downloaded: 4938 chars
+  08:02:58 parsed: 2 brews in this log, 2 new, 209 stored
+```
+
+`heard by no adapter`, `listen only` or a `failed:` line name the problem (table in step 2). The same trace is in the diagnostics (`last_trace`).
+
+## 3b. Debug log (automatic reads)
 
 1. Settings → Devices & services → Mavo Lumicurve → ⋮ → **Enable debug logging**.
 2. Wake the scale, wait a minute, press **Sync now**.
@@ -49,7 +66,7 @@ If it differs from the address of the entry (for example after a reset of the sc
 
 ## 6. The scale is not discovered automatically
 
-That is normal with many adapters: Home Assistant recognises the scale by its name, and a passive Bluetooth scan does not carry the name. Add it by hand: **Add integration** → Mavo Lumicurve → enter the address. If the form says the scale is not heard, wake it and submit again; submitting the same address twice adds it anyway.
+Since 1.2.2 the scale is recognised by its name or by its address (every Mavo Lumicurve so far starts with `CF:EA:07:16`). It still has to be awake and heard by an adapter that can connect. If it is not offered: wake it, wait a minute, then add it by hand: **Add integration** → Mavo Lumicurve → enter the address. If the form says the scale is not heard, wake it and submit again; submitting the same address twice adds it anyway.
 
 ## 7. Settings ("Configure") show "400: Bad Request"
 

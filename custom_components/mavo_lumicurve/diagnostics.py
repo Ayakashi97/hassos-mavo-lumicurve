@@ -20,7 +20,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry) -> dict
         })
     return {
         "address": c.address, "device_id": c.uid, "settings": c.settings, "brews": len(c.brews),
-        "last_sync": c.last_sync.isoformat() if c.last_sync else None, "last_error": c.last_error, "battery": c.battery,
+        "last_sync": c.last_sync.isoformat() if c.last_sync else None, "last_error": c.last_error, "last_trace": c._trace, "battery": c.battery,
         "syncing": c.syncing, "clock": {k: v for k, v in c.clock.items() if k != "tail"} | {"tail_chars": len(c.clock.get("tail", ""))},
         "heard_by": heard,
         "connectable_adapters": [s.name for s in bluetooth.async_current_scanners(hass) if s.connectable] if hasattr(bluetooth, "async_current_scanners") else None,

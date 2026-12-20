@@ -15,6 +15,13 @@ import struct
 from collections.abc import Callable
 
 SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb"
+ADDRESS_PREFIX = "CF:EA:07:16"  # seen on every Mavo Lumicurve so far (two scales: …:71:7F, …:61:4C)
+
+
+def is_scale(name: str | None, address: str) -> bool:
+    """A Mavo Lumicurve: by its name (only in active scans) or by the address prefix (also in passive scans and through proxies).
+    The service fff0 alone is not enough: many cheap Bluetooth modules use it."""
+    return (name or "").upper().startswith(("MAVO", "LUMICURVE")) or address.upper().startswith(ADDRESS_PREFIX)
 LOG_CHAR = "0000fff2-0000-1000-8000-00805f9b34fb"
 BATTERY_CHAR = "00002a19-0000-1000-8000-00805f9b34fb"
 REQUEST = bytes.fromhex("010101")

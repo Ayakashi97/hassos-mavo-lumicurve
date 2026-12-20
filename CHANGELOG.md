@@ -5,6 +5,11 @@ How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Added
+- Discovery without the name: a passive scan or a proxy does not carry the scale's name, so many scales were never offered. A second discovery rule (service `fff0`) wakes on the scale; it is only offered when the name starts with MAVO or the address starts with `CF:EA:07:16` (every Mavo Lumicurve so far), other `fff0` devices are dropped silently.
+- The address form pre-fills a scale it hears (by name or address prefix), connectable and strongest first.
+- "Sync now" writes a step-by-step trace to the log as one warning (heard by which adapter, connecting, MTU, battery, log size, parse result or the error), no debug logging needed. The last trace is in the diagnostics (`last_trace`).
+
 ## [1.2.1] - 2026-12-20
 
 ### Added

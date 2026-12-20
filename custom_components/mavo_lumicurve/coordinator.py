@@ -48,6 +48,7 @@ class MavoCoordinator:
         self.last_sync: datetime | None = None
         self.battery: int | None = None
         self.syncing = False
+        self._trace: list[str] = []
         self._lock = asyncio.Lock()
         self._listeners: list[CALLBACK_TYPE] = []
         self._poll_task: asyncio.Task | None = None
@@ -134,10 +135,14 @@ class MavoCoordinator:
         else:  # woke up but could not be read at all: say why, once per wake-up
             _LOGGER.warning("%s was seen but could not be read: %s", self.address, self.last_error)
 
-    async def async_sync(self) -> bool:
-        """Connect, download the log, merge new brews. Safe to call at any time; only one sync runs. Returns False when the read failed."""
+    async def async_sync(self, manual: bool = False) -> bool:
+        """Connect, download the log, merge new brews. Safe to call at any time; only one sync runs. Returns False when the read failed.
+        `manual` (the Sync now button): the trace of every step is logged as one warning (HA logs warnings by default), no debug logging needed."""
         if self._lock.locked():
+            if manual:
+                _LOGGER.warning("Manual sync of %s: a read is already running, try again in a minute", self.address)
             return True
+        self._trace = []
         async with self._lock:
             self.syncing = True
             self._notify()
@@ -147,28 +152,43 @@ class MavoCoordinator:
                 return True
             except (LogDownloadError, BleakError, TimeoutError) as err:
                 self.last_error = str(err) or type(err).__name__
-                _LOGGER.debug("Read of %s failed: %s", self.address, self.last_error)  # the loop decides what is worth a warning
+                self._step("failed: %s", self.last_error)  # the loop decides what is worth a warning
                 return False
             except Exception as err:  # keep the loop from dying silently
                 self.last_error = f"{type(err).__name__}: {err}"
                 _LOGGER.exception("Unexpected error while syncing %s", self.address)
                 return False
             finally:
+                if manual:
+                    _LOGGER.warning("Manual sync of %s %s:\n  %s", self.address, "failed" if self.last_error else "done", "\n  ".join(self._trace))
                 self.syncing = False
                 self._notify()
 
+    def _step(self, msg: str, *args) -> None:
+        """One step of a read: debug log, and kept for the trace of a manual sync."""
+        line = msg % args if args else msg
+        self._trace.append(f"{dt_util.now().strftime('%H:%M:%S')} {line}")
+        _LOGGER.debug("Sync %s: %s", self.address, line)
+
     async def _sync(self) -> None:
+        heard = bluetooth.async_scanner_devices_by_address(self.hass, self.address, connectable=False)
+        self._step("heard by %s", ", ".join(f"{d.scanner.name} (rssi {d.advertisement.rssi}, {'can connect' if d.scanner.connectable else 'listen only'})" for d in heard) or "no adapter")
         device = bluetooth.async_ble_device_from_address(self.hass, self.address, connectable=True)
         if device is None:
             raise BleakError(not_reachable(self.hass, self.address))
+        self._step("connecting")
         client: BleakClient = await establish_connection(BleakClientWithServiceCache, device, self.entry.title, max_attempts=3)
         try:
             synced_at = dt_util.utcnow().replace(tzinfo=None)  # the log's last line is this very connection
+            self._step("connected, MTU %s", getattr(client, "mtu_size", "?"))
             try:
                 self.battery = (await client.read_gatt_char(BATTERY_CHAR))[0]
-            except (BleakError, IndexError):
-                pass  # battery is optional
+                self._step("battery %s %%", self.battery)
+            except (BleakError, IndexError) as err:
+                self._step("no battery value (%s)", err)  # battery is optional
+            self._step("downloading the log")
             text = await download_log(client)
+            self._step("log downloaded: %d chars", len(text))
         finally:
             await client.disconnect()
         await self._keep_raw(text, synced_at)  # reading erases the log on the scale: keep the text before anything can go wrong
@@ -179,6 +199,7 @@ class MavoCoordinator:
         brewlib.prune_curves(self.brews, self.settings)
         self.last_sync = dt_util.utcnow()
         await self._save()
+        self._step("parsed: %d brews in this log, %d new, %d stored", len(parsed), len(added), len(self.brews))
         _LOGGER.info("Synced %s: %d chars of log, %d log brews, %d new", self.address, len(text), len(parsed), len(added))
         _LOGGER.debug("Log starts %r ... ends %r", text[:300], text[-300:])
         if added:

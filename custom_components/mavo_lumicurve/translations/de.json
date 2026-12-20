@@ -27,7 +27,8 @@
     "abort": {
       "no_devices_found": "Keine Waage gefunden. Aufwecken und prüfen, ob ein Bluetooth-Adapter oder Proxy in Reichweite ist.",
       "already_configured": "Bereits eingerichtet.",
-      "reconfigure_successful": "Adresse geändert."
+      "reconfigure_successful": "Adresse geändert.",
+      "not_supported": "Keine Mavo Lumicurve."
     },
     "error": {
       "invalid_address": "Das ist keine Bluetooth-Adresse (AA:BB:CC:DD:EE:FF).",

@@ -27,7 +27,8 @@
     "abort": {
       "no_devices_found": "No scale found. Wake it and make sure a Bluetooth adapter or proxy is in range.",
       "already_configured": "Already set up.",
-      "reconfigure_successful": "Address changed."
+      "reconfigure_successful": "Address changed.",
+      "not_supported": "Not a Mavo Lumicurve."
     },
     "error": {
       "invalid_address": "That is not a Bluetooth address (AA:BB:CC:DD:EE:FF).",

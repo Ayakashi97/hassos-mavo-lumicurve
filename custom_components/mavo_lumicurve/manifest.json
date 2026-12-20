@@ -1,15 +1,33 @@
 {
   "domain": "mavo_lumicurve",
   "name": "Mavo Lumicurve",
-  "codeowners": ["@Ayakashi97"],
+  "codeowners": [
+    "@Ayakashi97"
+  ],
   "config_flow": true,
-  "dependencies": ["bluetooth_adapters", "http", "frontend", "websocket_api"],
+  "dependencies": [
+    "bluetooth_adapters",
+    "http",
+    "frontend",
+    "websocket_api"
+  ],
   "documentation": "https://github.com/Ayakashi97/hassos-mavo-lumicurve",
   "integration_type": "device",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/Ayakashi97/hassos-mavo-lumicurve/issues",
-  "after_dependencies": ["lovelace"],
-  "bluetooth": [{"local_name": "MAVO*", "connectable": true}],
+  "after_dependencies": [
+    "lovelace"
+  ],
+  "bluetooth": [
+    {
+      "local_name": "MAVO*",
+      "connectable": true
+    },
+    {
+      "service_uuid": "0000fff0-0000-1000-8000-00805f9b34fb",
+      "connectable": true
+    }
+  ],
   "requirements": [],
   "version": "1.2.1"
 }

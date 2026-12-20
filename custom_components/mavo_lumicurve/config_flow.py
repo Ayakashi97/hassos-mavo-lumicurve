@@ -12,11 +12,11 @@ from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig,
 
 from . import brews as brewlib
 from .const import DOMAIN
-from .protocol import SERVICE_UUID
+from .protocol import is_scale
 
 
 def _is_scale(info: BluetoothServiceInfoBleak) -> bool:
-    return (info.name or "").upper().startswith("MAVO") or SERVICE_UUID in info.service_uuids
+    return is_scale(info.name if info.name != info.address else None, info.address)
 
 
 class MavoConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -27,20 +27,26 @@ class MavoConfigFlow(ConfigFlow, domain=DOMAIN):
         self._warned: str | None = None
 
     async def async_step_bluetooth(self, discovery_info: BluetoothServiceInfoBleak) -> ConfigFlowResult:
+        if not _is_scale(discovery_info):  # the fff0 rule also wakes on other cheap modules: drop those silently
+            return self.async_abort(reason="not_supported")
         await self.async_set_unique_id(discovery_info.address)
         self._abort_if_unique_id_configured()
         if any(e.data.get("address") == discovery_info.address for e in self._async_current_entries()):
             return self.async_abort(reason="already_configured")  # an entry whose address was changed by reconfigure
         self._info = discovery_info
-        self.context["title_placeholders"] = {"name": discovery_info.name}
+        self.context["title_placeholders"] = {"name": self._name()}
         return await self.async_step_confirm()
 
     async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         assert self._info
         if user_input is not None:
-            return self.async_create_entry(title=self._info.name or "Mavo Lumicurve", data={"address": self._info.address})
+            return self.async_create_entry(title=self._name(), data={"address": self._info.address})
         self._set_confirm_only()
-        return self.async_show_form(step_id="confirm", description_placeholders={"name": self._info.name})
+        return self.async_show_form(step_id="confirm", description_placeholders={"name": self._name()})
+
+    def _name(self) -> str:
+        n = self._info.name if self._info and self._info.name != self._info.address else ""
+        return n or f"Mavo Lumicurve ({self._info.address})"
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Address of the scale; empty = no scale yet. Typed, because a passive scan has no name and so cannot recognise the scale."""
@@ -57,8 +63,9 @@ class MavoConfigFlow(ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(addr)
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(title=f"Mavo Lumicurve ({addr})", data={"address": addr})
-        current = self._async_current_ids()
-        found = [i.address for i in async_discovered_service_info(self.hass, False) if i.address not in current and _is_scale(i)]
+        current = self._async_current_ids() | {e.data.get("address") for e in self._async_current_entries()}
+        seen = [i for i in async_discovered_service_info(self.hass, False) if i.address not in current and _is_scale(i)]
+        found = [i.address for i in sorted(seen, key=lambda i: (not i.connectable, -(i.rssi or -127)))]  # connectable and strongest first
         return self.async_show_form(step_id="user", errors=errors, data_schema=vol.Schema({vol.Optional("address", default=found[0] if found else ""): str}))
 
     def _reach_error(self, addr: str) -> str | None:
