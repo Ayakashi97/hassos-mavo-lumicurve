@@ -5,6 +5,8 @@ How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-20
+
 ### Added
 - Discovery without the name: a passive scan or a proxy does not carry the scale's name, so many scales were never offered. Two more discovery rules wake on the scale: its manufacturer data (id 0xCF37, starting with its own address `EA 07 16 …`) and the service `fff0`; it is only offered when the name starts with MAVO or the address starts with `CF:EA:07:16` (every Mavo Lumicurve so far), other `fff0` devices are dropped silently.
 - The address form pre-fills a scale it hears (by name or address prefix), connectable and strongest first.
@@ -196,7 +198,8 @@ How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 ### Added
 - First card: logbook, flow rate, notes and stars. Scale tools: log sync, parser with real timestamps, discovery.
 
-[Unreleased]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.1.3...v1.2.0
 [1.1.3]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.1.2...v1.1.3
