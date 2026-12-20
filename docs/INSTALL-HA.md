@@ -69,6 +69,7 @@ Settings → Devices & services → Mavo Lumicurve → **Configure**: when a bre
 | Problem | Likely cause and fix |
 |---|---|
 | The scale is not discovered | It is asleep or out of range. Wake it; check the Bluetooth integration works (Host log, `hci0`). With an ESPHome proxy, place it near the scale. |
+| Never syncs, 0 brews | Press **Sync now** with the scale awake: the message says why. "only heard by Bluetooth proxies that cannot connect" = Shelly or passive proxy, add a USB adapter or an ESPHome proxy with active connections. Download diagnostics: `heard_by` lists every adapter that hears the scale. |
 | "Sync failed" in the log | Scale out of range, or something else (a phone app, the Mac tools) is connected: the scale accepts one connection. Press **Sync now** with the scale awake. |
 | The card says "no brews" | No sync yet. Press **Sync now** with the scale awake and watch the log. |
 | The card is not in the "Add card" list | Restart Home Assistant after installing, then hard refresh. |

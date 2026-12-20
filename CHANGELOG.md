@@ -5,6 +5,15 @@ How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Added
+- Diagnostics download: which Bluetooth adapters hear the scale, whether they can connect, signal, advertisement data, last error and clock state.
+- Reconfigure (⋮ → Reconfigure): change the scale's address, e.g. after a reset. Brews, device and entities stay.
+- Adding a scale by address checks that an adapter that can connect hears it, and says why not (only passive proxies such as Shelly, or not heard at all). Submitting the same address again adds it anyway.
+
+### Fixed
+- The settings form ("Configure") failed with "400: Bad Request" on newer Home Assistant (fields without a unit sent `unit_of_measurement: null`).
+- Failed reads were silent since 1.2.0: "Sync now" now shows the reason in the app, and a wake-up that could not be read at all logs a warning with the reason. Failures after a good read (the scale switched off) stay quiet.
+
 ## [1.2.0] - 2026-12-09
 
 ### Changed

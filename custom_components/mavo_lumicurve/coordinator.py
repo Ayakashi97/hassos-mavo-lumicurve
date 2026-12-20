@@ -21,6 +21,14 @@ from .const import DOMAIN, EVENT_SYNCED, RAW_KEEP_CHARS, STORE_VERSION
 from .protocol import BATTERY_CHAR, LogDownloadError, download_log
 
 _LOGGER = logging.getLogger(__name__)
+def not_reachable(hass: HomeAssistant, address: str) -> str:
+    """Why Home Assistant cannot connect: it only connects through an adapter that recently heard the scale and can connect."""
+    if bluetooth.async_last_service_info(hass, address, connectable=False):
+        return ("the scale is only heard by Bluetooth proxies that cannot connect (e.g. Shelly, passive ESPHome proxy); "
+                "a USB/built-in adapter or an ESPHome proxy with active connections must be in range")
+    return "no Bluetooth adapter or proxy has heard the scale recently (wake it up; check range and that the Mavo app is closed)"
+
+
 TSV = 2  # stored time version: 2 = clock model (parser.parse_sync); a higher value re-reads the kept raw logs once
 RETRY_S = 30
 
@@ -30,7 +38,9 @@ class MavoCoordinator:
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
-        self.address: str = entry.unique_id or entry.data["address"]
+        self.uid: str = entry.unique_id or entry.data["address"]  # stable id of device and entities (first address)
+        self.address: str = entry.data.get("address") or self.uid  # where to connect; can change (reconfigure) without new entities
+        self.last_error: str | None = None
         self.store: Store = Store(hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}")
         self.raw_store: Store = Store(hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}.raw")
         self.brews: list[dict] = []
@@ -114,12 +124,15 @@ class MavoCoordinator:
     async def _poll(self) -> None:
         """Read now, then every `min_sync_interval_min` minutes while the scale is awake; two failed reads in a row = it is off.
         A failed read is retried after 30 s. The next advertisement (next wake-up) starts the loop again."""
-        fails = 0
+        fails, any_ok = 0, False
         while fails < 2:
             ok = await self.async_sync()
-            fails = 0 if ok else fails + 1
+            fails, any_ok = (0, True) if ok else (fails + 1, any_ok)
             await asyncio.sleep(self.settings["min_sync_interval_min"] * 60 if ok else RETRY_S)
-        _LOGGER.debug("%s is off (two failed reads), waiting for the next wake-up", self.address)
+        if any_ok:  # failures after a good read: the scale switched off, that is normal
+            _LOGGER.debug("%s is off (two failed reads), waiting for the next wake-up", self.address)
+        else:  # woke up but could not be read at all: say why, once per wake-up
+            _LOGGER.warning("%s was seen but could not be read: %s", self.address, self.last_error)
 
     async def async_sync(self) -> bool:
         """Connect, download the log, merge new brews. Safe to call at any time; only one sync runs. Returns False when the read failed."""
@@ -130,11 +143,14 @@ class MavoCoordinator:
             self._notify()
             try:
                 await self._sync()
+                self.last_error = None
                 return True
             except (LogDownloadError, BleakError, TimeoutError) as err:
-                _LOGGER.debug("Read of %s failed: %s", self.address, err)  # normal when the scale just switched off
+                self.last_error = str(err) or type(err).__name__
+                _LOGGER.debug("Read of %s failed: %s", self.address, self.last_error)  # the loop decides what is worth a warning
                 return False
-            except Exception:  # keep the loop from dying silently
+            except Exception as err:  # keep the loop from dying silently
+                self.last_error = f"{type(err).__name__}: {err}"
                 _LOGGER.exception("Unexpected error while syncing %s", self.address)
                 return False
             finally:
@@ -144,7 +160,7 @@ class MavoCoordinator:
     async def _sync(self) -> None:
         device = bluetooth.async_ble_device_from_address(self.hass, self.address, connectable=True)
         if device is None:
-            raise BleakError("scale is not in range of any Bluetooth adapter or proxy")
+            raise BleakError(not_reachable(self.hass, self.address))
         client: BleakClient = await establish_connection(BleakClientWithServiceCache, device, self.entry.title, max_attempts=3)
         try:
             synced_at = dt_util.utcnow().replace(tzinfo=None)  # the log's last line is this very connection

@@ -15,14 +15,24 @@
       },
       "confirm": {
         "description": "Set up {name}? Home Assistant will sync its brew log over Bluetooth."
+      },
+      "reconfigure": {
+        "title": "Scale address",
+        "description": "Change the Bluetooth address of the scale (e.g. after a reset). Brews, device and entities stay. Wake the scale first.",
+        "data": {
+          "address": "Scale address"
+        }
       }
     },
     "abort": {
       "no_devices_found": "No scale found. Wake it and make sure a Bluetooth adapter or proxy is in range.",
-      "already_configured": "Already set up."
+      "already_configured": "Already set up.",
+      "reconfigure_successful": "Address changed."
     },
     "error": {
-      "invalid_address": "That is not a Bluetooth address (AA:BB:CC:DD:EE:FF)."
+      "invalid_address": "That is not a Bluetooth address (AA:BB:CC:DD:EE:FF).",
+      "not_connectable": "Only Bluetooth proxies that cannot connect (e.g. Shelly, passive ESPHome proxy) hear this scale. Home Assistant needs a USB/built-in adapter or an ESPHome proxy with active connections in range. Submit again to add it anyway.",
+      "not_heard": "No Bluetooth adapter has heard this address recently. Wake the scale (put something on it), close the Mavo app, then submit again. Submitting the same address twice adds it anyway."
     }
   },
   "options": {

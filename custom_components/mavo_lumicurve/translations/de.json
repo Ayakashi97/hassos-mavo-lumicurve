@@ -15,14 +15,24 @@
       },
       "confirm": {
         "description": "{name} einrichten? Home Assistant liest das Bezugs-Log per Bluetooth aus."
+      },
+      "reconfigure": {
+        "title": "Adresse der Waage",
+        "description": "Bluetooth-Adresse der Waage ändern (z. B. nach einem Reset). Bezüge, Gerät und Entitäten bleiben. Waage vorher aufwecken.",
+        "data": {
+          "address": "Adresse der Waage"
+        }
       }
     },
     "abort": {
       "no_devices_found": "Keine Waage gefunden. Aufwecken und prüfen, ob ein Bluetooth-Adapter oder Proxy in Reichweite ist.",
-      "already_configured": "Bereits eingerichtet."
+      "already_configured": "Bereits eingerichtet.",
+      "reconfigure_successful": "Adresse geändert."
     },
     "error": {
-      "invalid_address": "Das ist keine Bluetooth-Adresse (AA:BB:CC:DD:EE:FF)."
+      "invalid_address": "Das ist keine Bluetooth-Adresse (AA:BB:CC:DD:EE:FF).",
+      "not_connectable": "Diese Waage wird nur von Bluetooth-Proxys gehört, die keine Verbindung aufbauen können (z. B. Shelly, passiver ESPHome-Proxy). Home Assistant braucht einen USB- oder eingebauten Adapter oder einen ESPHome-Proxy mit aktiven Verbindungen in Reichweite. Erneut absenden, um sie trotzdem hinzuzufügen.",
+      "not_heard": "Kein Bluetooth-Adapter hat diese Adresse kürzlich gehört. Waage aufwecken (etwas drauflegen), Mavo-App schließen, dann erneut absenden. Dieselbe Adresse zweimal absenden fügt sie trotzdem hinzu."
     }
   },
   "options": {

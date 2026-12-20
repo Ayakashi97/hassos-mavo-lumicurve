@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
+from homeassistant.exceptions import HomeAssistantError
 
 from .entity import MavoEntity
 
@@ -15,4 +16,5 @@ class SyncButton(MavoEntity, ButtonEntity):
         super().__init__(c, "sync")
 
     async def async_press(self) -> None:
-        await self.coordinator.async_sync()
+        if not await self.coordinator.async_sync():  # show the reason in the app instead of failing silently
+            raise HomeAssistantError(f"Sync failed: {self.coordinator.last_error}")

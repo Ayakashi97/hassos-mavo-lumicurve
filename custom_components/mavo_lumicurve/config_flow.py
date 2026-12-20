@@ -5,7 +5,7 @@ import re
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.components.bluetooth import BluetoothServiceInfoBleak, async_discovered_service_info
+from homeassistant.components.bluetooth import BluetoothServiceInfoBleak, async_discovered_service_info, async_last_service_info
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
 from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, SelectSelector, SelectSelectorConfig
@@ -24,10 +24,13 @@ class MavoConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         self._info: BluetoothServiceInfoBleak | None = None
+        self._warned: str | None = None
 
     async def async_step_bluetooth(self, discovery_info: BluetoothServiceInfoBleak) -> ConfigFlowResult:
         await self.async_set_unique_id(discovery_info.address)
         self._abort_if_unique_id_configured()
+        if any(e.data.get("address") == discovery_info.address for e in self._async_current_entries()):
+            return self.async_abort(reason="already_configured")  # an entry whose address was changed by reconfigure
         self._info = discovery_info
         self.context["title_placeholders"] = {"name": discovery_info.name}
         return await self.async_step_confirm()
@@ -48,6 +51,8 @@ class MavoConfigFlow(ConfigFlow, domain=DOMAIN):
                 return await self.async_step_no_scale()
             if not re.fullmatch(r"([0-9A-F]{2}:){5}[0-9A-F]{2}", addr):
                 errors["address"] = "invalid_address"
+            elif (err := self._reach_error(addr)) and self._warned != addr:
+                errors["address"], self._warned = err, addr  # submitting the same address again adds it anyway
             else:
                 await self.async_set_unique_id(addr)
                 self._abort_if_unique_id_configured()
@@ -55,6 +60,29 @@ class MavoConfigFlow(ConfigFlow, domain=DOMAIN):
         current = self._async_current_ids()
         found = [i.address for i in async_discovered_service_info(self.hass, False) if i.address not in current and _is_scale(i)]
         return self.async_show_form(step_id="user", errors=errors, data_schema=vol.Schema({vol.Optional("address", default=found[0] if found else ""): str}))
+
+    def _reach_error(self, addr: str) -> str | None:
+        """Home Assistant only connects through an adapter that has recently heard the scale and can connect."""
+        if async_last_service_info(self.hass, addr, connectable=True):
+            return None
+        return "not_connectable" if async_last_service_info(self.hass, addr, connectable=False) else "not_heard"
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Change the scale's address (e.g. after a reset); brews, device and entities stay."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            addr = (user_input.get("address") or "").strip().upper()
+            if not re.fullmatch(r"([0-9A-F]{2}:){5}[0-9A-F]{2}", addr):
+                errors["address"] = "invalid_address"
+            elif any(e.data.get("address") == addr and e.entry_id != entry.entry_id for e in self._async_current_entries()):
+                return self.async_abort(reason="already_configured")
+            elif (err := self._reach_error(addr)) and self._warned != addr:
+                errors["address"], self._warned = err, addr
+            else:
+                return self.async_update_reload_and_abort(entry, data={**entry.data, "address": addr})
+        return self.async_show_form(step_id="reconfigure", errors=errors,
+                                    data_schema=vol.Schema({vol.Required("address", default=entry.data.get("address", "")): str}))
 
     async def async_step_no_scale(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """No scale in range: offer an entry without a scale, so the card is installed and shows example data until one is added."""
@@ -71,7 +99,10 @@ class MavoConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 def _num(lo: float, hi: float, step: float = 1, unit: str | None = None) -> NumberSelector:
-    return NumberSelector(NumberSelectorConfig(min=lo, max=hi, step=step, unit_of_measurement=unit, mode="box"))
+    cfg = NumberSelectorConfig(min=lo, max=hi, step=step, mode="box")
+    if unit:  # newer Home Assistant rejects unit_of_measurement=None ("expected str"), which broke the whole options form
+        cfg["unit_of_measurement"] = unit
+    return NumberSelector(cfg)
 
 
 class MavoOptionsFlow(OptionsFlow):
