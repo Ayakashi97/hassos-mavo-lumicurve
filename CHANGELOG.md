@@ -5,6 +5,8 @@ How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-20
+
 ### Added
 - Troubleshooting guide [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): error messages, debug log, diagnostics, address, Bluetooth hardware.
 - Diagnostics download: which Bluetooth adapters hear the scale, whether they can connect, signal, advertisement data, last error and clock state.
@@ -189,7 +191,8 @@ How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 ### Added
 - First card: logbook, flow rate, notes and stars. Scale tools: log sync, parser with real timestamps, discovery.
 
-[Unreleased]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.1.3...v1.2.0
 [1.1.3]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/Ayakashi97/hassos-mavo-lumicurve/compare/v1.1.1...v1.1.2
