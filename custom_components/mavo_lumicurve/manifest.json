@@ -24,6 +24,15 @@
       "connectable": true
     },
     {
+      "manufacturer_id": 53047,
+      "manufacturer_data_start": [
+        234,
+        7,
+        22
+      ],
+      "connectable": true
+    },
+    {
       "service_uuid": "0000fff0-0000-1000-8000-00805f9b34fb",
       "connectable": true
     }

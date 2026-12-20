@@ -16,6 +16,8 @@ from collections.abc import Callable
 
 SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb"
 ADDRESS_PREFIX = "CF:EA:07:16"  # seen on every Mavo Lumicurve so far (two scales: …:71:7F, …:61:4C)
+# Advertisement (2026-12-20): manufacturer id 0xCF37 (53047) + "EA 07 16 71 7F 00…" = byte 0x37 + the scale's own address CF:EA:07:16:71:7F;
+# services 1801, 180A, 180F, FFF0; name "MAVO LUMICURVE". manifest.json matches the name, this manufacturer data and fff0.
 
 
 def is_scale(name: str | None, address: str) -> bool:
