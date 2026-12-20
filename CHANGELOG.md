@@ -5,6 +5,9 @@ How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## [Unreleased]
 
+### Fixed
+- A read of a scale that no adapter currently hears fails at once with the reason, instead of trying to connect for about 36 s (Home Assistant remembers a scale for minutes after it switched off). The button no longer hangs and automatic reads no longer block a manual one.
+
 ## [1.2.2] - 2026-12-20
 
 ### Added

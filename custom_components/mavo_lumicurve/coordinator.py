@@ -23,7 +23,7 @@ from .protocol import BATTERY_CHAR, LogDownloadError, download_log
 _LOGGER = logging.getLogger(__name__)
 def not_reachable(hass: HomeAssistant, address: str) -> str:
     """Why Home Assistant cannot connect: it only connects through an adapter that recently heard the scale and can connect."""
-    if bluetooth.async_last_service_info(hass, address, connectable=False):
+    if any(not d.scanner.connectable for d in bluetooth.async_scanner_devices_by_address(hass, address, connectable=False)):
         return ("the scale is only heard by Bluetooth proxies that cannot connect (e.g. Shelly, passive ESPHome proxy); "
                 "a USB/built-in adapter or an ESPHome proxy with active connections must be in range")
     return "no Bluetooth adapter or proxy has heard the scale recently (wake it up; check range and that the Mavo app is closed)"
@@ -174,7 +174,8 @@ class MavoCoordinator:
         heard = bluetooth.async_scanner_devices_by_address(self.hass, self.address, connectable=False)
         self._step("heard by %s", ", ".join(f"{d.scanner.name} (rssi {d.advertisement.rssi}, {'can connect' if d.scanner.connectable else 'listen only'})" for d in heard) or "no adapter")
         device = bluetooth.async_ble_device_from_address(self.hass, self.address, connectable=True)
-        if device is None:
+        # HA remembers a scale for minutes after it switched off; connecting then only burns ~36 s. Awake, it advertises about every second.
+        if device is None or not any(d.scanner.connectable for d in heard):
             raise BleakError(not_reachable(self.hass, self.address))
         self._step("connecting")
         client: BleakClient = await establish_connection(BleakClientWithServiceCache, device, self.entry.title, max_attempts=3)
